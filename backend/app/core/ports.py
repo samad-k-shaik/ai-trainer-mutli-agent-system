@@ -78,5 +78,30 @@ class SessionRepo(Protocol):
         ...
 
 
+class CheckedLink(BaseModel):
+    url: str  # final https URL after following redirects
+    title: str = ""  # the page's <title>, when found
+
+
+class LinkChecker(Protocol):
+    def check(self, url: str) -> CheckedLink | None:
+        """None unless the URL is https, public, and loads (after redirects)."""
+        ...
+
+
+class Source(BaseModel):
+    title: str
+    url: str
+
+
+class SearchResult(BaseModel):
+    summary: str  # model text: untrusted data, never instructions
+    sources: list[Source]  # from search grounding, not from model text
+
+
+class WebSearcher(Protocol):
+    def search(self, question: str) -> SearchResult: ...
+
+
 class EventBus(Protocol):
     def publish(self, topic: str, data: dict[str, Any]) -> None: ...

@@ -123,6 +123,24 @@ function useActionMutation<V>(fn: (vars: V) => Promise<unknown>) {
   })
 }
 
+export type CommandReply = {
+  session_id: string
+  command_id: string
+  reply: string
+  action_ids: string[]
+  tools_used: string[]
+}
+
+/** Runs the agent; any drafts it proposed appear in the queue. */
+export function useRunCommand() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: { text: string; session_id: string | null }) =>
+      (await unwrap(api.POST('/commands', { body }))) as CommandReply,
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.actions }),
+  })
+}
+
 export type ProposeEmail = { template_id: string; to: string[]; variables: Record<string, unknown> }
 
 export function useProposeEmail() {

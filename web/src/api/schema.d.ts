@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Command */
+        post: operations["run_command_commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/commands/propose-email": {
         parameters: {
             query?: never;
@@ -290,6 +307,26 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** CommandBody */
+        CommandBody: {
+            /** Text */
+            text: string;
+            /** Session Id */
+            session_id?: string | null;
+        };
+        /** CommandResult */
+        CommandResult: {
+            /** Session Id */
+            session_id: string;
+            /** Command Id */
+            command_id: string;
+            /** Reply */
+            reply: string;
+            /** Action Ids */
+            action_ids: string[];
+            /** Tools Used */
+            tools_used: string[];
+        };
         /** EditBody */
         EditBody: {
             /** Subject */
@@ -494,6 +531,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    run_command_commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     propose_email_commands_propose_email_post: {
         parameters: {
             query?: never;

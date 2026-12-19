@@ -34,7 +34,11 @@ export function ComposePage() {
       ) : templates.error || students.error ? (
         <ErrorAlert error={templates.error ?? students.error} />
       ) : (
-        <ComposeForm templates={templates.data} students={students.data} />
+        // Templates with link lists are filled by the agent, which checks every link.
+        <ComposeForm
+          templates={templates.data.filter((t) => !t.links?.length)}
+          students={students.data}
+        />
       )}
     </>
   )
