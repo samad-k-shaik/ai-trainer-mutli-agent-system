@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api, type Action, type Student, type Template, unwrap } from './client'
+import { api, type Action, type Session, type Student, type Template, unwrap } from './client'
 
 const keys = {
   actions: ['actions'] as const,
   action: (id: string) => ['actions', id] as const,
-  students: (q: string) => ['students', q] as const,
+  students: ['students'] as const,
+  sessions: ['sessions'] as const,
   templates: ['templates'] as const,
   health: ['health'] as const,
 }
@@ -32,11 +33,64 @@ export function useAction(id: string) {
   })
 }
 
-export function useStudents(q = '') {
+export function useStudents(q = '', includeInactive = false) {
   return useQuery({
-    queryKey: keys.students(q),
+    queryKey: [...keys.students, q, includeInactive],
     queryFn: async () =>
-      (await unwrap(api.GET('/students', { params: { query: { q } } }))) as Student[],
+      (await unwrap(
+        api.GET('/students', { params: { query: { q, include_inactive: includeInactive } } }),
+      )) as Student[],
+  })
+}
+
+export type StudentInput = { name: string; email: string; batch_id?: string | null }
+export type StudentPatch = Partial<StudentInput> & { active?: boolean }
+
+export function useAddStudent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: StudentInput) =>
+      (await unwrap(api.POST('/students', { body }))) as Student,
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.students }),
+  })
+}
+
+export function useUpdateStudent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...body }: StudentPatch & { id: string }) =>
+      (await unwrap(
+        api.PATCH('/students/{student_id}', { params: { path: { student_id: id } }, body }),
+      )) as Student,
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.students }),
+  })
+}
+
+export function useSessions(batchId?: string) {
+  return useQuery({
+    queryKey: [...keys.sessions, batchId ?? 'all'],
+    queryFn: async () =>
+      (await unwrap(
+        api.GET('/sessions', { params: { query: batchId ? { batch_id: batchId } : {} } }),
+      )) as Session[],
+  })
+}
+
+export type SessionInput = {
+  batch_id: string
+  starts_at: string
+  title: string
+  topics_covered: string[]
+  notes: string
+  student_notes: Record<string, string>
+}
+
+export function useRecordSession() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: SessionInput) =>
+      (await unwrap(api.POST('/sessions', { body }))) as Session,
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.sessions }),
   })
 }
 

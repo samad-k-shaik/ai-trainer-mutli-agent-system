@@ -6,7 +6,7 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel
 
-from app.core.models import Action, ActionEvent, ActionStatus, Student
+from app.core.models import Action, ActionEvent, ActionStatus, Session, Student
 
 
 class DraftRef(BaseModel):
@@ -59,7 +59,23 @@ class ActionRepo(Protocol):
 class StudentRepo(Protocol):
     def list(self, owner_id: str) -> list[Student]: ...
 
-    def add(self, student: Student) -> None: ...
+    def get(self, student_id: str) -> Student | None: ...
+
+    def add(self, student: Student) -> None:
+        """Create or replace (upsert) by id."""
+        ...
+
+
+class SessionRepo(Protocol):
+    def get(self, session_id: str) -> Session | None: ...
+
+    def save(self, session: Session) -> None:
+        """Create or replace (upsert) by id."""
+        ...
+
+    def list(self, owner_id: str, batch_id: str | None = None) -> list[Session]:
+        """Newest first by starts_at."""
+        ...
 
 
 class EventBus(Protocol):

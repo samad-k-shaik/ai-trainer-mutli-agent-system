@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from app.core.models import Action, ActionEvent, ActionStatus, Student
+from app.core.models import Action, ActionEvent, ActionStatus, Session, Student
 
 
 class InMemoryActionRepo:
@@ -57,8 +57,30 @@ class InMemoryStudentRepo:
     def list(self, owner_id: str) -> list[Student]:
         return [s for s in self._items.values() if s.owner_id == owner_id]
 
+    def get(self, student_id: str) -> Student | None:
+        item = self._items.get(student_id)
+        return item.model_copy(deep=True) if item else None
+
     def add(self, student: Student) -> None:
-        self._items[student.id] = student
+        self._items[student.id] = student.model_copy(deep=True)
+
+
+class InMemorySessionRepo:
+    def __init__(self) -> None:
+        self._items: dict[str, Session] = {}
+
+    def get(self, session_id: str) -> Session | None:
+        item = self._items.get(session_id)
+        return item.model_copy(deep=True) if item else None
+
+    def save(self, session: Session) -> None:
+        self._items[session.id] = session.model_copy(deep=True)
+
+    def list(self, owner_id: str, batch_id: str | None = None) -> list[Session]:
+        items = [s for s in self._items.values() if s.owner_id == owner_id
+                 and (batch_id is None or s.batch_id == batch_id)]
+        return sorted((s.model_copy(deep=True) for s in items), key=lambda s: s.starts_at,
+                      reverse=True)
 
 
 class InMemoryEventBus:

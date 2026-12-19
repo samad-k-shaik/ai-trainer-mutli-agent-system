@@ -190,3 +190,38 @@ def test_token_store_round_trip_through_cipher(db):
     raw = db.collection("connections").document(f"{OWNER}_google").get().to_dict()
     assert raw["encrypted_token"] == '}"cba" :"nekot_hserfer"{'
     assert raw["owner_id"] == OWNER and raw["cipher"] == "test-reverse"
+
+
+@needs_emulator
+def test_student_get_and_upsert(db):
+    from app.infra.firestore import FirestoreStudentRepo
+
+    repo = FirestoreStudentRepo(db)
+    s = Student(owner_id=OWNER, name="Arif", email="arif@example.com")
+    repo.add(s)
+    repo.add(s.model_copy(update={"active": False}))
+    assert repo.get(s.id).active is False
+    assert repo.get("stu_missing") is None
+    assert len(repo.list(OWNER)) == 1
+
+
+@needs_emulator
+def test_session_repo_round_trip_and_list(db):
+    from datetime import timedelta
+
+    from app.core.models import Session
+    from app.infra.firestore import FirestoreSessionRepo
+
+    repo = FirestoreSessionRepo(db)
+    t0 = utcnow()
+    first = Session(owner_id=OWNER, batch_id="weekend", starts_at=t0,
+                    topics_covered=["RAG"], student_notes={"stu_1": "vectors"})
+    second = Session(owner_id=OWNER, batch_id="weekend", starts_at=t0 + timedelta(days=7))
+    other = Session(owner_id=OWNER, batch_id="1on1", starts_at=t0 + timedelta(days=1))
+    for s in (first, second, other):
+        repo.save(s)
+    assert repo.get(first.id) == first
+    assert [s.id for s in repo.list(OWNER, "weekend")] == [second.id, first.id]
+    assert [s.id for s in repo.list(OWNER)] == [second.id, other.id, first.id]
+    repo.save(first.model_copy(update={"notes": "quiz"}))
+    assert repo.get(first.id).notes == "quiz"

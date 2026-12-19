@@ -12,7 +12,7 @@ from google.cloud import firestore
 from google.cloud.firestore_v1.base_query import FieldFilter
 from pydantic import BaseModel
 
-from app.core.models import Action, ActionEvent, ActionStatus, Student, utcnow
+from app.core.models import Action, ActionEvent, ActionStatus, Session, Student, utcnow
 
 
 def _doc(model: BaseModel) -> dict[str, Any]:
@@ -79,8 +79,31 @@ class FirestoreStudentRepo:
         query = self._students.where(filter=FieldFilter("owner_id", "==", owner_id))
         return [Student.model_validate(d.to_dict()) for d in query.stream()]
 
+    def get(self, student_id: str) -> Student | None:
+        snap = self._students.document(student_id).get()
+        return Student.model_validate(snap.to_dict()) if snap.exists else None
+
     def add(self, student: Student) -> None:
         self._students.document(student.id).set(_doc(student))
+
+
+class FirestoreSessionRepo:
+    def __init__(self, db: firestore.Client) -> None:
+        self._sessions = db.collection("sessions")
+
+    def get(self, session_id: str) -> Session | None:
+        snap = self._sessions.document(session_id).get()
+        return Session.model_validate(snap.to_dict()) if snap.exists else None
+
+    def save(self, session: Session) -> None:
+        self._sessions.document(session.id).set(_doc(session))
+
+    def list(self, owner_id: str, batch_id: str | None = None) -> list[Session]:
+        query = self._sessions.where(filter=FieldFilter("owner_id", "==", owner_id))
+        if batch_id is not None:
+            query = query.where(filter=FieldFilter("batch_id", "==", batch_id))
+        items = [Session.model_validate(d.to_dict()) for d in query.stream()]
+        return sorted(items, key=lambda s: s.starts_at, reverse=True)
 
 
 class TokenCipher(Protocol):

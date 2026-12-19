@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { ActionDetailPage } from '@/pages/action-detail'
 import { ComposePage } from '@/pages/compose'
 import { QueuePage } from '@/pages/queue'
+import { SessionsPage } from '@/pages/sessions'
 import { SettingsPage } from '@/pages/settings'
 import { StudentsPage } from '@/pages/students'
 import { TemplatesPage } from '@/pages/templates'
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
       { path: '/actions/:id', element: <ActionDetailPage /> },
       { path: '/compose', element: <ComposePage /> },
       { path: '/students', element: <StudentsPage /> },
+      { path: '/sessions', element: <SessionsPage /> },
       { path: '/templates', element: <TemplatesPage /> },
       { path: '/settings', element: <SettingsPage /> },
     ],

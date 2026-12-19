@@ -9,10 +9,16 @@ from functools import lru_cache
 from app.config import Settings, get_settings
 from app.core.actions import ActionService
 from app.core.models import Student
-from app.core.ports import ActionRepo, StudentRepo
+from app.core.ports import ActionRepo, SessionRepo, StudentRepo
+from app.core.sessions import SessionService
 from app.core.students import StudentService
 from app.core.templates import TemplateService
-from app.infra.memory import InMemoryActionRepo, InMemoryEventBus, InMemoryStudentRepo
+from app.infra.memory import (
+    InMemoryActionRepo,
+    InMemoryEventBus,
+    InMemorySessionRepo,
+    InMemoryStudentRepo,
+)
 from app.providers.fakes import FakeMailProvider
 from app.providers.google_auth import GoogleAuth, InMemoryTokenStore, TokenStore
 
@@ -22,6 +28,7 @@ class Container:
     settings: Settings
     actions: ActionService
     students: StudentService
+    sessions: SessionService
     templates: TemplateService
     auth: GoogleAuth
     bus: InMemoryEventBus
@@ -38,7 +45,7 @@ def seed_students(owner_id: str) -> list[Student]:
     ]
 
 
-def _firestore_repos(s: Settings) -> tuple[ActionRepo, StudentRepo, TokenStore]:
+def _firestore_repos(s: Settings) -> tuple[ActionRepo, StudentRepo, SessionRepo, TokenStore]:
     if not s.firestore_emulator_host:
         raise NotImplementedError(
             "REPO_BACKEND=firestore needs the local emulator until refresh tokens are "
@@ -50,6 +57,7 @@ def _firestore_repos(s: Settings) -> tuple[ActionRepo, StudentRepo, TokenStore]:
     from app.infra.firestore import (
         EmulatorOnlyPlainCipher,
         FirestoreActionRepo,
+        FirestoreSessionRepo,
         FirestoreStudentRepo,
         FirestoreTokenStore,
     )
@@ -62,16 +70,18 @@ def _firestore_repos(s: Settings) -> tuple[ActionRepo, StudentRepo, TokenStore]:
     if not students.list(s.owner_id):  # emulator only: start with the sample students
         for student in seed_students(s.owner_id):
             students.add(student)
-    return FirestoreActionRepo(db), students, FirestoreTokenStore(db, EmulatorOnlyPlainCipher())
+    return (FirestoreActionRepo(db), students, FirestoreSessionRepo(db),
+            FirestoreTokenStore(db, EmulatorOnlyPlainCipher()))
 
 
 def build_container(settings: Settings | None = None) -> Container:
     s = settings or get_settings()
     if s.repo_backend == "firestore":
-        action_repo, student_repo, token_store = _firestore_repos(s)
+        action_repo, student_repo, session_repo, token_store = _firestore_repos(s)
     elif s.repo_backend == "memory":
         action_repo = InMemoryActionRepo()
         student_repo = InMemoryStudentRepo(seed_students(s.owner_id))
+        session_repo = InMemorySessionRepo()
         token_store = InMemoryTokenStore()
     else:
         raise ValueError(f"unknown REPO_BACKEND: {s.repo_backend!r} (memory | firestore)")
@@ -85,8 +95,9 @@ def build_container(settings: Settings | None = None) -> Container:
     bus = InMemoryEventBus()
     templates = TemplateService(s.templates_dir)
     students = StudentService(student_repo)
+    sessions = SessionService(session_repo, students)
     actions = ActionService(action_repo, mail, templates, students, bus)
-    return Container(s, actions, students, templates, auth, bus)
+    return Container(s, actions, students, sessions, templates, auth, bus)
 
 
 @lru_cache

@@ -33,6 +33,19 @@ export function humanize(name: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
+/** "Sat, 20 Dec 2026, 10:00" in the browser's time zone. */
+export function dateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  })
+}
+
+/** Split topics typed one per line or comma-separated. */
+export function splitTopics(text: string): string[] {
+  return text.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean)
+}
+
 export function splitAddresses(text: string): string[] {
   return text
     .split(/[\s,;]+/)
