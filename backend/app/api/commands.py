@@ -1,22 +1,53 @@
 """Commands: what the UI or a channel adapter sends in.
 
-Phase 1 exposes a structured endpoint (no LLM) so the gate can be tested end to end.
-Phase 2 adds POST /commands with natural language, routed to the ADK agent.
+POST /commands runs natural language through the coordinator agent, which can only propose.
+POST /commands/propose-email is the structured form (no LLM), used by the Compose page.
 """
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.agent.runner import CommandResult, CommandRunnerPort, UnknownConversation
+from app.config import get_settings
 from app.core.actions import RecipientNotAllowed
 from app.core.models import Action
 from app.core.templates import TemplateValidationError
 from app.deps import Container, get_container
 
 router = APIRouter(tags=["commands"])
+
+
+class CommandBody(BaseModel):
+    text: str
+    session_id: str | None = None  # continue a conversation (answer the agent's question)
+
+
+@lru_cache
+def get_command_runner() -> CommandRunnerPort:
+    from app.agent.runner import CommandRunner
+
+    return CommandRunner(get_settings())
+
+
+@router.post("/commands", response_model=CommandResult)
+async def run_command(body: CommandBody,
+                      runner: CommandRunnerPort = Depends(get_command_runner)):
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(422, "text is required")
+    if len(text) > 4000:
+        raise HTTPException(422, "text is too long (max 4000 characters)")
+    try:
+        return await runner.run(text, body.session_id)
+    except UnknownConversation as exc:
+        raise HTTPException(404, "conversation not found; start a new one") from exc
+    except Exception as exc:
+        raise HTTPException(502, f"agent failed: {type(exc).__name__}: {str(exc)[:300]}") from exc
 
 
 class ProposeEmailBody(BaseModel):

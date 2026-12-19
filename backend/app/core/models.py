@@ -58,6 +58,16 @@ class Session(BaseModel):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
+class Resource(BaseModel):
+    """A link for students. Only links that passed the link check are used."""
+
+    title: str
+    url: str
+    kind: str = "doc"  # doc | video
+    language: str | None = None
+    why: str = ""
+
+
 class EmailPayload(BaseModel):
     to: list[str]
     subject: str

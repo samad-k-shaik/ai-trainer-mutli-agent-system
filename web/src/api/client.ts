@@ -27,6 +27,7 @@ export type Template = {
   subject: string
   required: string[]
   lists: string[]
+  links: string[]
 }
 
 /** Dev: "/api" goes through the Vite proxy. Prod: the Cloud Run URL. */

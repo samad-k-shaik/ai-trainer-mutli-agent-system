@@ -13,9 +13,9 @@ from app.core.models import (
     EmailPayload,
     utcnow,
 )
-from app.core.ports import ActionRepo, EventBus, MailProvider
+from app.core.ports import ActionRepo, EventBus, LinkChecker, MailProvider
 from app.core.students import StudentService
-from app.core.templates import TemplateService
+from app.core.templates import TemplateService, TemplateValidationError
 
 MAX_ATTEMPTS = 3
 
@@ -48,7 +48,9 @@ class ActionService:
         templates: TemplateService,
         students: StudentService,
         bus: EventBus,
+        links: LinkChecker | None = None,
     ):
+        self._links = links
         self._repo = repo
         self._mail = mail
         self._templates = templates
@@ -82,6 +84,7 @@ class ActionService:
         if unknown:
             raise RecipientNotAllowed(f"not a known student or in your command: {unknown}")
 
+        variables = self._checked_links(template_id, variables)
         rendered = self._templates.render(template_id, variables)
         payload = EmailPayload(
             to=recipients,
@@ -248,6 +251,30 @@ class ActionService:
             self._mail.delete_draft(updated.owner_id, updated.provider_refs.draft_id)
         self._audit(updated, ActionStatus.PENDING_APPROVAL, to, actor, note=reason)
         return updated
+
+    def _checked_links(self, template_id: str, variables: dict[str, Any]) -> dict[str, Any]:
+        """Re-check every link the template carries; use the final URL (CLAUDE.md rule 12)."""
+        template = self._templates.get(template_id)
+        if not template.links:
+            return variables
+        self._templates.render(template_id, variables)  # shape errors first, with clear messages
+        if self._links is None:
+            raise TemplateValidationError(f"{template_id}: link checking is not configured")
+        out = dict(variables)
+        for key in template.links:
+            items, failed = [], []
+            for item in variables.get(key, []):
+                checked = self._links.check(item["url"])
+                if checked is None:
+                    failed.append(item["url"])
+                else:
+                    items.append({**item, "url": checked.url})
+            if failed:
+                raise TemplateValidationError(
+                    f"{template_id}: these links failed the check (not https, not public, or "
+                    f"did not load): {failed}")
+            out[key] = items
+        return out
 
     def _require(self, action_id: str) -> Action:
         action = self._repo.get(action_id)

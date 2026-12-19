@@ -29,6 +29,7 @@ class EmailTemplate(BaseModel):
     body: str
     required: list[str]
     lists: list[str] = []  # variables that must be lists (the body loops over them)
+    links: list[str] = []  # lists of {title, url}; every url is checked before a draft exists
 
 
 class Rendered(BaseModel):
@@ -52,7 +53,19 @@ def _parse(template_id: str, text: str) -> EmailTemplate:
         body=body.strip(),
         required=required,
         lists=_names(meta.get("lists", "")),
+        links=_names(meta.get("links", "")),
     )
+
+
+def _check_link_items(template_id: str, key: str, items: Any) -> None:
+    if not isinstance(items, list):
+        raise TemplateValidationError(f"{template_id}: {key} must be a list")
+    for i, item in enumerate(items):
+        ok = (isinstance(item, dict) and isinstance(item.get("title"), str) and item["title"].strip()
+              and isinstance(item.get("url"), str) and item["url"].startswith("https://"))
+        if not ok:
+            raise TemplateValidationError(
+                f"{template_id}: {key}[{i}] needs a title and an https url")
 
 
 def _names(csv: str) -> list[str]:
@@ -94,6 +107,8 @@ class TemplateService:
         not_lists = [k for k in tpl.lists if k in variables and not isinstance(variables[k], list)]
         if not_lists:
             raise TemplateValidationError(f"{template_id}: must be lists {not_lists}")
+        for key in tpl.links:
+            _check_link_items(template_id, key, variables.get(key, []))
         try:
             subject = self._text_env.from_string(tpl.subject).render(**variables)
             html = self._html_env.from_string(tpl.body).render(**variables)

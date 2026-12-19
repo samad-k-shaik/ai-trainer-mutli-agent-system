@@ -5,11 +5,13 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Protocol
 
 from app.config import Settings, get_settings
 from app.core.actions import ActionService
 from app.core.models import Student
-from app.core.ports import ActionRepo, SessionRepo, StudentRepo
+from app.core.ports import ActionRepo, LinkChecker, SearchResult, SessionRepo, StudentRepo
+from app.core.research import ResearchService
 from app.core.sessions import SessionService
 from app.core.students import StudentService
 from app.core.templates import TemplateService
@@ -29,6 +31,7 @@ class Container:
     actions: ActionService
     students: StudentService
     sessions: SessionService
+    research: ResearchService
     templates: TemplateService
     auth: GoogleAuth
     bus: InMemoryEventBus
@@ -74,7 +77,8 @@ def _firestore_repos(s: Settings) -> tuple[ActionRepo, StudentRepo, SessionRepo,
             FirestoreTokenStore(db, EmulatorOnlyPlainCipher()))
 
 
-def build_container(settings: Settings | None = None) -> Container:
+def build_container(settings: Settings | None = None, *, links: LinkChecker | None = None
+                    ) -> Container:
     s = settings or get_settings()
     if s.repo_backend == "firestore":
         action_repo, student_repo, session_repo, token_store = _firestore_repos(s)
@@ -96,8 +100,34 @@ def build_container(settings: Settings | None = None) -> Container:
     templates = TemplateService(s.templates_dir)
     students = StudentService(student_repo)
     sessions = SessionService(session_repo, students)
-    actions = ActionService(action_repo, mail, templates, students, bus)
-    return Container(s, actions, students, sessions, templates, auth, bus)
+    if links is None:
+        from app.providers.links import HttpLinkChecker
+
+        links = HttpLinkChecker()
+    research = ResearchService(_LazyWebSearcher(s), links)
+    actions = ActionService(action_repo, mail, templates, students, bus, links=links)
+    return Container(s, actions, students, sessions, research, templates, auth, bus)
+
+
+class GeminiSearcherLike(Protocol):
+    def search(self, question: str) -> SearchResult: ...
+
+
+class _LazyWebSearcher:
+    """Builds the Gemini client on first use, so tests and startup need no Google auth."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self._impl: GeminiSearcherLike | None = None
+
+    def search(self, question: str) -> SearchResult:
+        if self._impl is None:
+            from app.agent.vertex import configure_vertex
+            from app.providers.gemini_search import GeminiWebSearcher
+
+            configure_vertex(self._settings)
+            self._impl = GeminiWebSearcher(self._settings)
+        return self._impl.search(question)
 
 
 @lru_cache

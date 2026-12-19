@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import type { Action } from '@/api/client'
 import { useActions } from '@/api/hooks'
+import { CommandBox } from '@/components/command-box'
 import { PageHeader } from '@/components/page-header'
 import { ErrorAlert, LoadingRows } from '@/components/query-state'
 import { StatusBadge } from '@/components/status-badge'
@@ -40,6 +41,8 @@ export function QueuePage() {
           </Button>
         }
       />
+
+      <CommandBox />
 
       <Tabs value={filter} onValueChange={(v) => setParams(v === 'pending' ? {} : { show: v })}>
         <TabsList className="mb-4">

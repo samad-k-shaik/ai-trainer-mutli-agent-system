@@ -14,8 +14,13 @@ class Settings(BaseSettings):
     session_secret: str = "change-me"
 
     google_cloud_project: str = ""
-    google_cloud_location: str = "us-central1"
-    gemini_model: str = "gemini-2.5-flash"
+    google_cloud_location: str = "global"
+    # Gemini 2.5 is closed to new projects; 3.x Flash-Lite costs the same as 2.5 Flash.
+    gemini_model: str = "gemini-3.5-flash-lite"  # coordinator
+    gemini_helper_model: str = "gemini-3.1-flash-lite"  # research helper (Google Search only)
+    # grounded: live Google Search (needs a paid billing account, not the free trial).
+    # suggested: the model proposes links from its knowledge; every link is still checked.
+    research_mode: str = "grounded"
 
     google_oauth_client_id: str = ""
     google_oauth_client_secret: str = ""
