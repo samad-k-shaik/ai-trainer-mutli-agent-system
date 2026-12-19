@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     google_oauth_redirect_uri: str = "http://localhost:8000/auth/google/callback"
 
     repo_backend: str = "memory"  # memory | firestore
+    # Required with repo_backend=firestore until tokens are KMS-encrypted (CLAUDE.md rule 6).
+    firestore_emulator_host: str = ""  # e.g. localhost:8085 (scripts/firestore_emulator.sh)
+    firestore_database: str = "(default)"
     mail_backend: str = "fake"  # fake | gmail
     templates_dir: Path = BACKEND_DIR / "templates"
 

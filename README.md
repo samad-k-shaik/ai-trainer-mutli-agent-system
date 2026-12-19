@@ -14,6 +14,7 @@ cd backend
 cp ../.env.example .env
 uv sync
 uv run pytest
+./scripts/firestore_emulator.sh   # optional, another terminal: REPO_BACKEND=firestore keeps data across restarts
 uv run uvicorn app.main:app --reload --port 8000
 
 # in another terminal: the web UI on http://localhost:5173
