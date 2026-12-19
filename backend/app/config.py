@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     # grounded: live Google Search (needs a paid billing account, not the free trial).
     # suggested: the model proposes links from its knowledge; every link is still checked.
     research_mode: str = "grounded"
+    youtube_api_key: str = ""  # restricted to youtube.googleapis.com; never commit
 
     google_oauth_client_id: str = ""
     google_oauth_client_secret: str = ""

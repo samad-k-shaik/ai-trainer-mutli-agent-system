@@ -10,11 +10,19 @@ from typing import Protocol
 from app.config import Settings, get_settings
 from app.core.actions import ActionService
 from app.core.models import Student
-from app.core.ports import ActionRepo, LinkChecker, SearchResult, SessionRepo, StudentRepo
+from app.core.ports import (
+    ActionRepo,
+    LinkChecker,
+    SearchResult,
+    SessionRepo,
+    StudentRepo,
+    VideoSearcher,
+)
 from app.core.research import ResearchService
 from app.core.sessions import SessionService
 from app.core.students import StudentService
 from app.core.templates import TemplateService
+from app.core.videos import VideoService
 from app.infra.memory import (
     InMemoryActionRepo,
     InMemoryEventBus,
@@ -32,6 +40,7 @@ class Container:
     students: StudentService
     sessions: SessionService
     research: ResearchService
+    videos: VideoService
     templates: TemplateService
     auth: GoogleAuth
     bus: InMemoryEventBus
@@ -77,8 +86,8 @@ def _firestore_repos(s: Settings) -> tuple[ActionRepo, StudentRepo, SessionRepo,
             FirestoreTokenStore(db, EmulatorOnlyPlainCipher()))
 
 
-def build_container(settings: Settings | None = None, *, links: LinkChecker | None = None
-                    ) -> Container:
+def build_container(settings: Settings | None = None, *, links: LinkChecker | None = None,
+                    video_searcher: VideoSearcher | None = None) -> Container:
     s = settings or get_settings()
     if s.repo_backend == "firestore":
         action_repo, student_repo, session_repo, token_store = _firestore_repos(s)
@@ -105,8 +114,13 @@ def build_container(settings: Settings | None = None, *, links: LinkChecker | No
 
         links = HttpLinkChecker()
     research = ResearchService(_LazyWebSearcher(s), links)
+    if video_searcher is None:
+        from app.providers.youtube import YouTubeVideoSearcher
+
+        video_searcher = YouTubeVideoSearcher(s.youtube_api_key)
+    videos = VideoService(video_searcher)
     actions = ActionService(action_repo, mail, templates, students, bus, links=links)
-    return Container(s, actions, students, sessions, research, templates, auth, bus)
+    return Container(s, actions, students, sessions, research, videos, templates, auth, bus)
 
 
 class GeminiSearcherLike(Protocol):

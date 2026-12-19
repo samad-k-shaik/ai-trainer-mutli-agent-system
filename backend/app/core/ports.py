@@ -103,5 +103,21 @@ class WebSearcher(Protocol):
     def search(self, question: str) -> SearchResult: ...
 
 
+class VideoCandidate(BaseModel):
+    video_id: str
+    title: str
+    channel: str
+    description: str = ""
+    duration_seconds: int
+    audio_language: str | None = None  # YouTube's defaultAudioLanguage, e.g. "te"
+    view_count: int = 0
+    public: bool = True
+
+
+class VideoSearcher(Protocol):
+    def search(self, query: str, language: str | None, max_results: int) -> list[VideoCandidate]:
+        ...
+
+
 class EventBus(Protocol):
     def publish(self, topic: str, data: dict[str, Any]) -> None: ...

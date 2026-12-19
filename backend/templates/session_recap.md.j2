@@ -2,7 +2,8 @@
 subject: Recap: session {{ session_no }}
 kind: recap
 required: student_name, session_no, topics, next_steps
-lists: topics, next_steps
+lists: topics, next_steps, resources
+links: resources
 ---
 <p>Hi {{ student_name }},</p>
 <p>Here is a quick recap of session {{ session_no }}.</p>
@@ -10,5 +11,8 @@ lists: topics, next_steps
 <ul>{% for t in topics %}<li>{{ t }}</li>{% endfor %}</ul>
 <p><strong>Next steps</strong></p>
 <ul>{% for n in next_steps %}<li>{{ n }}</li>{% endfor %}</ul>
-{% if recording_link is defined and recording_link %}<p>Recording: <a href="{{ recording_link }}">{{ recording_link }}</a></p>{% endif %}
-<p>Reply to this email if anything is unclear.<br>Samad</p>
+{% if resources is defined and resources %}<p><strong>Resources</strong></p>
+<ul>
+{% for r in resources %}<li><a href="{{ r.url }}">{{ r.title }}</a>{% if r.kind is defined and r.kind == "video" %} (video){% endif %}{% if r.why is defined and r.why %}: {{ r.why }}{% endif %}</li>
+{% endfor %}</ul>
+{% endif %}<p>Reply to this email if anything is unclear.<br>Samad</p>
