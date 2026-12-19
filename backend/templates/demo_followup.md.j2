@@ -9,7 +9,7 @@ links: resources
 <p>Thanks for joining the <strong>{{ topic }}</strong> demo today.{% if summary is defined and summary %} {{ summary }}{% endif %}</p>
 <p>Here are some resources to go deeper:</p>
 <ul>
-{% for r in resources %}<li><a href="{{ r.url }}">{{ r.title }}</a>{% if r.why is defined and r.why %}: {{ r.why }}{% endif %}</li>
+{% for r in resources %}<li><a href="{{ r.url }}">{{ r.title }}</a>{% if r.kind is defined and r.kind == "video" %} (video){% endif %}{% if r.why is defined and r.why %}: {{ r.why }}{% endif %}</li>
 {% endfor %}</ul>
 {% if next_steps is defined and next_steps %}<p>Next steps:</p>
 <ul>

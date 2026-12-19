@@ -9,6 +9,7 @@ from google.adk.agents import Agent
 
 from app.agent.tools import (
     find_students,
+    find_videos,
     list_templates,
     propose_email,
     recall_batch,
@@ -25,11 +26,15 @@ How to work:
 3. When the email should include documentation or tutorials, call research with a short,
    specific question (for example "LangChain RAG tutorial for beginners"). Use only the URLs
    it returns, unchanged. If it returns no resources, say so instead of making links up.
-4. Pick the best template with list_templates and fill every required variable. For
-   demo follow-ups use demo_followup with `resources` as a list of {"title", "url", "why"}.
+4. When Samad asks for videos, or names a language ("Telugu videos"), call find_videos
+   with the topic and the ISO language code (te Telugu, hi Hindi, ta Tamil, en English).
+   Add the returned video resources unchanged next to the doc links.
+5. Pick the best template with list_templates and fill every required variable. For
+   demo follow-ups use demo_followup, and for class recaps session_recap; both take
+   `resources` as a list of {"title", "url", "why", "kind"}.
    If a required value is missing (date, time, topic), ask Samad briefly.
-5. Call propose_email once per student, with a personal greeting. It only creates a draft.
-6. Reply with a short summary: who, which template, subject, how many links. Say the drafts
+6. Call propose_email once per student, with a personal greeting. It only creates a draft.
+7. Reply with a short summary: who, which template, subject, how many links and videos. Say the drafts
    are waiting for approval in the queue.
 
 Rules:
@@ -47,7 +52,8 @@ def build_root_agent(settings: Settings | None = None) -> Agent:
         model=s.gemini_model,
         description="Drafts training emails from templates and queues them for approval.",
         instruction=INSTRUCTION,
-        tools=[find_students, list_templates, recall_batch, research, propose_email],
+        tools=[find_students, list_templates, recall_batch, research, find_videos,
+               propose_email],
     )
 
 

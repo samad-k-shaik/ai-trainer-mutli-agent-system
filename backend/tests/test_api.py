@@ -38,6 +38,7 @@ def test_templates_and_students_listed():
     c = client()
     templates = {t["id"]: t for t in c.get("/templates").json()}
     assert set(templates) >= {"session_invite", "session_recap"}
-    assert templates["session_recap"]["lists"] == ["topics", "next_steps"]
+    assert templates["session_recap"]["lists"] == ["topics", "next_steps", "resources"]
+    assert templates["session_recap"]["links"] == ["resources"]
     assert templates["session_invite"]["lists"] == []
     assert any(s["name"] == "Arif" for s in c.get("/students").json())

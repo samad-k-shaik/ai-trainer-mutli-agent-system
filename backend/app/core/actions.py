@@ -255,8 +255,8 @@ class ActionService:
     def _checked_links(self, template_id: str, variables: dict[str, Any]) -> dict[str, Any]:
         """Re-check every link the template carries; use the final URL (CLAUDE.md rule 12)."""
         template = self._templates.get(template_id)
-        if not template.links:
-            return variables
+        if not any(variables.get(key) for key in template.links):
+            return variables  # no links in this draft (e.g. a recap without resources)
         self._templates.render(template_id, variables)  # shape errors first, with clear messages
         if self._links is None:
             raise TemplateValidationError(f"{template_id}: link checking is not configured")

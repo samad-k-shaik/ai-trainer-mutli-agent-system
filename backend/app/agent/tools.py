@@ -16,6 +16,7 @@ from app.core.actions import RecipientNotAllowed
 from app.core.sessions import SessionError
 from app.core.students import StudentError
 from app.core.templates import TemplateValidationError
+from app.core.videos import LANGUAGES
 from app.deps import get_container
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -73,6 +74,21 @@ def research(question: str) -> dict:
     except (ValueError, SessionError, StudentError) as exc:
         return {"status": "error", "error": str(exc)}
     return result.model_dump(include={"summary", "resources", "dropped"})
+
+
+def find_videos(topic: str, language: str = "en") -> dict:
+    """Find YouTube videos for a topic. language: ISO code, e.g. "te" Telugu, "en" English,
+    "hi" Hindi. Returns up to 3 public videos (2 min to 3 h), most watched first, with
+    ready-to-use resources {title, url, kind: "video", language, why}. Use them unchanged.
+    """
+    c = get_container()
+    try:
+        result = c.videos.find(topic, language)
+    except ValueError as exc:
+        return {"status": "error", "error": str(exc), "languages": sorted(LANGUAGES)}
+    except RuntimeError as exc:  # YouTube API errors: quota, key, network
+        return {"status": "error", "error": str(exc)}
+    return result.model_dump()
 
 
 def propose_email(template_id: str, to: list[str], variables: dict[str, Any],
