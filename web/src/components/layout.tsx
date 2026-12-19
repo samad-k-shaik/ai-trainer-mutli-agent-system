@@ -1,4 +1,4 @@
-import { FileText, Inbox, Settings, SquarePen, Users } from 'lucide-react'
+import { FileText, Inbox, NotebookPen, Settings, SquarePen, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 
 import { useActions, useHealth } from '@/api/hooks'
@@ -8,6 +8,7 @@ const NAV = [
   { to: '/', label: 'Approval queue', icon: Inbox, end: true },
   { to: '/compose', label: 'Compose', icon: SquarePen },
   { to: '/students', label: 'Students', icon: Users },
+  { to: '/sessions', label: 'Sessions', icon: NotebookPen },
   { to: '/templates', label: 'Templates', icon: FileText },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]

@@ -15,6 +15,10 @@ export type Action = Filled<
 >
 export type ActionStatus = Schemas['ActionStatus']
 export type Student = Filled<Schemas['Student'], 'id'>
+export type Session = Filled<
+  Schemas['Session'],
+  'id' | 'topics_covered' | 'student_notes' | 'created_at' | 'updated_at'
+>
 
 /** GET /templates has no response_model yet, so its shape is declared here. */
 export type Template = {

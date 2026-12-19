@@ -97,7 +97,7 @@ Gmail `users.watch` → Pub/Sub topic → push to `/webhooks/gmail` → `history
 
 Updated 2026-12-19: the order follows my daily work (prep and recaps first); fees and payments move after replies.
 
-1. **Foundations** — OAuth web flow (done), Gmail drafts and send to my own address (done, local), Firestore repos for actions, students and the Google token (done, local emulator), `sessions` memory, a students form; Terraform, Firebase login and KMS before the first deploy. *Done when* the Google connection and the queue survive a backend restart.
+1. **Foundations** — OAuth web flow (done), Gmail drafts and send to my own address (done, local), Firestore repos for actions, students and the Google token (done, local emulator), `sessions` memory (done), a students form (done); Terraform, Firebase login and KMS before the first deploy. *Done when* the Google connection and the queue survive a backend restart.
 2. **Agent in the UI** — ADK coordinator + research agent on Vertex AI, `POST /commands` and a command box, `demo_followup` / recap templates with checked links, memory tools, Cloud Tasks executor. *Done when* "Ananda and Arif had a demo on RAG, send docs" produces checked drafts in the queue, and each lands once after approval.
 3. **Videos** — video agent with YouTube search and a language filter (Telugu, English), links checked. *Done when* a recap includes Telugu videos when I ask for them.
 4. **Session prep** — slide outline → Google Slides from my template, `propose_event` with a Meet link. *Done when* "session 5 on RAG tomorrow" gives a deck in my Drive and an invite to approve.
@@ -203,7 +203,7 @@ Notes: verify Razorpay webhook signatures on the raw body; store money as intege
 ## 9. Next steps
 
 1. ~~Create the GCP project, OAuth consent screen and Web OAuth client; fill `.env`.~~ Done 2026-12-19: project `apt-hold-516718-q3` on free-trial credits, consent screen in Testing, Web client with redirect `http://localhost:8000/auth/google/callback`. Gmail connected locally with `MAIL_BACKEND=gmail`; a draft was created in Gmail and sent through the gate.
-2. ~~Firestore repos for actions, students and the Google token~~ Done 2026-12-20 on the local emulator (`REPO_BACKEND=firestore`): the connection and the queue survive backend restarts. Real Firestore waits for the KMS token cipher. Still to do in Phase 1: `sessions` memory and a UI form for real students.
+2. ~~Firestore repos for actions, students and the Google token~~ Done 2026-12-20 on the local emulator (`REPO_BACKEND=firestore`): the connection and the queue survive backend restarts. Real Firestore waits for the KMS token cipher. `sessions` memory (Sessions page: topics covered, notes per student) and a students form (add, edit, deactivate; inactive students can't be emailed) done 2026-12-20.
 3. Turn on the Vertex AI API, run `gcloud auth application-default login` once, add a $10/month budget alert.
 4. Phase 2: coordinator + research agent, `POST /commands` with a command box, `demo_followup` template with checked links.
 5. Replace sample students with real ones in Firestore.

@@ -43,6 +43,21 @@ class Student(BaseModel):
     active: bool = True
 
 
+class Session(BaseModel):
+    """One class: what was covered, so the agent remembers what a batch has learned."""
+
+    id: str = Field(default_factory=lambda: new_id("ses"))
+    owner_id: str
+    batch_id: str
+    starts_at: datetime
+    title: str = ""
+    topics_covered: list[str] = Field(default_factory=list)
+    notes: str = ""
+    student_notes: dict[str, str] = Field(default_factory=dict)  # student_id -> note
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
 class EmailPayload(BaseModel):
     to: list[str]
     subject: str

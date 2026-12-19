@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.core.actions import RecipientNotAllowed
-from app.core.models import Action, Student
+from app.core.models import Action
 from app.core.templates import TemplateValidationError
 from app.deps import Container, get_container
 
@@ -34,11 +34,6 @@ def propose_email(body: ProposeEmailBody, c: Container = Depends(get_container))
         )
     except (RecipientNotAllowed, TemplateValidationError) as exc:
         raise HTTPException(422, str(exc)) from exc
-
-
-@router.get("/students", response_model=list[Student])
-def list_students(q: str = "", c: Container = Depends(get_container)):
-    return c.students.find(c.settings.owner_id, q)
 
 
 @router.get("/templates")
