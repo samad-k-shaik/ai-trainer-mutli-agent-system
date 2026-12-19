@@ -1,0 +1,14 @@
+---
+subject: Recap: session {{ session_no }}
+kind: recap
+required: student_name, session_no, topics, next_steps
+lists: topics, next_steps
+---
+<p>Hi {{ student_name }},</p>
+<p>Here is a quick recap of session {{ session_no }}.</p>
+<p><strong>What we covered</strong></p>
+<ul>{% for t in topics %}<li>{{ t }}</li>{% endfor %}</ul>
+<p><strong>Next steps</strong></p>
+<ul>{% for n in next_steps %}<li>{{ n }}</li>{% endfor %}</ul>
+{% if recording_link is defined and recording_link %}<p>Recording: <a href="{{ recording_link }}">{{ recording_link }}</a></p>{% endif %}
+<p>Reply to this email if anything is unclear.<br>Samad</p>

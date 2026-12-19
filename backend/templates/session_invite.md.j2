@@ -1,0 +1,11 @@
+---
+subject: Session {{ session_no }}: {{ topic }} on {{ date }}
+kind: invite
+required: student_name, session_no, topic, date, time, meet_link
+---
+<p>Hi {{ student_name }},</p>
+<p>Our next session is on <strong>{{ date }} at {{ time }}</strong>.</p>
+<p><strong>Topic:</strong> {{ topic }}</p>
+<p>Join here: <a href="{{ meet_link }}">{{ meet_link }}</a></p>
+{% if prep is defined and prep %}<p><strong>Before the session:</strong> {{ prep }}</p>{% endif %}
+<p>See you there,<br>Samad</p>

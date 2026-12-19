@@ -1,0 +1,10 @@
+---
+subject: Checking in on {{ topic }}
+kind: followup
+required: student_name, topic
+---
+<p>Hi {{ student_name }},</p>
+<p>Just checking in on <strong>{{ topic }}</strong>. How is it going?</p>
+{% if pending is defined and pending %}<p>Still open from your plan: {{ pending }}.</p>{% endif %}
+<p>If you are stuck anywhere, reply here and we can sort it out in the next session.</p>
+<p>Samad</p>
