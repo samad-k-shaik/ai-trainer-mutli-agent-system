@@ -225,3 +225,22 @@ def test_session_repo_round_trip_and_list(db):
     assert [s.id for s in repo.list(OWNER)] == [second.id, other.id, first.id]
     repo.save(first.model_copy(update={"notes": "quiz"}))
     assert repo.get(first.id).notes == "quiz"
+
+
+@needs_emulator
+def test_event_action_round_trip(db):
+    from datetime import timedelta
+
+    from app.core.models import EventPayload
+    from app.infra.firestore import FirestoreActionRepo
+
+    repo = FirestoreActionRepo(db)
+    start = utcnow()
+    payload = EventPayload(to=["arif@example.com"], subject="Session 5", html="<p>x</p>",
+                           starts_at=start, ends_at=start + timedelta(hours=1),
+                           timezone="Asia/Kolkata")
+    action = Action(owner_id=OWNER, type=ActionType.CALENDAR_EVENT, payload=payload,
+                    content_hash=payload.content_hash())
+    repo.create(action)
+    loaded = repo.get(action.id)
+    assert isinstance(loaded.payload, EventPayload) and loaded == action

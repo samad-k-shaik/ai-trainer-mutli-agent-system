@@ -6,6 +6,7 @@ POST /commands/propose-email is the structured form (no LLM), used by the Compos
 
 from __future__ import annotations
 
+from datetime import datetime
 from functools import lru_cache
 from typing import Any
 
@@ -14,8 +15,9 @@ from pydantic import BaseModel
 
 from app.agent.runner import CommandResult, CommandRunnerPort, UnknownConversation
 from app.config import get_settings
-from app.core.actions import RecipientNotAllowed
-from app.core.models import Action
+from app.core.actions import InvalidEvent, RecipientNotAllowed
+from app.core.models import Action, DeckOutline
+from app.core.slides import BuiltDeck
 from app.core.templates import TemplateValidationError
 from app.deps import Container, get_container
 
@@ -70,3 +72,41 @@ def propose_email(body: ProposeEmailBody, c: Container = Depends(get_container))
 @router.get("/templates")
 def list_templates(c: Container = Depends(get_container)):
     return [t.model_dump(exclude={"body"}) for t in c.templates.list()]
+
+
+class ProposeEventBody(BaseModel):
+    title: str
+    starts_at: datetime
+    ends_at: datetime
+    attendees: list[str]
+    description: str = ""
+    add_meet: bool = True
+    timezone: str | None = None  # defaults to TIMEZONE in settings
+
+
+@router.post("/commands/propose-event", response_model=Action)
+def propose_event(body: ProposeEventBody, c: Container = Depends(get_container)):
+    try:
+        return c.actions.propose_event(
+            c.settings.owner_id, body.title, body.starts_at, body.ends_at, body.attendees,
+            timezone=body.timezone or c.settings.timezone, description=body.description,
+            add_meet=body.add_meet, allowed_extra=set(body.attendees),
+        )
+    except (RecipientNotAllowed, InvalidEvent) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class BuildSlidesBody(BaseModel):
+    outline: DeckOutline
+    share_with: list[str] = []
+
+
+@router.post("/commands/build-slides", response_model=BuiltDeck)
+def build_slides(body: BuildSlidesBody, c: Container = Depends(get_container)):
+    try:
+        return c.slides.build(c.settings.owner_id, body.outline, share_with=body.share_with,
+                              allowed_extra=set(body.share_with))
+    except RecipientNotAllowed as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(502, f"slides failed: {type(exc).__name__}: {str(exc)[:300]}") from exc

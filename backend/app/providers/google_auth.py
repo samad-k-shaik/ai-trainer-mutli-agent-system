@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import secrets
 from typing import Protocol
 
@@ -25,7 +26,15 @@ SCOPES_PHASE_1 = [
     "https://www.googleapis.com/auth/gmail.compose",
 ]
 SCOPES_CALENDAR = ["https://www.googleapis.com/auth/calendar.events"]
+# drive.file: only files this app created (decks and the template), not the whole Drive.
+SCOPES_SLIDES = ["https://www.googleapis.com/auth/presentations",
+                 "https://www.googleapis.com/auth/drive.file"]
 SCOPES_REPLIES = ["https://www.googleapis.com/auth/gmail.readonly"]
+SCOPES = SCOPES_PHASE_1 + SCOPES_CALENDAR + SCOPES_SLIDES  # what Connect Google asks for now
+
+# If the user unticks an optional permission, Google returns fewer scopes than requested.
+# Accept the token anyway; the feature that needs the missing scope fails with a clear error.
+os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")
 
 
 class NeedsReauth(Exception):
@@ -80,7 +89,7 @@ class GoogleAuth:
 
     def start(self, owner_id: str, scopes: list[str] | None = None) -> str:
         state = self._sign(f"{owner_id}:{secrets.token_urlsafe(8)}")
-        flow = self._flow(scopes or SCOPES_PHASE_1, state=state)
+        flow = self._flow(scopes or SCOPES, state=state)
         url, _ = flow.authorization_url(
             access_type="offline", prompt="consent", include_granted_scopes="true"
         )
@@ -90,7 +99,7 @@ class GoogleAuth:
 
     def callback(self, code: str, state: str) -> str:
         owner_id = self._verify(state)
-        flow = self._flow(SCOPES_PHASE_1, state=state)
+        flow = self._flow(SCOPES, state=state)
         flow.code_verifier = self._verifiers.pop(state, None)
         flow.fetch_token(code=code)
         creds = flow.credentials

@@ -55,6 +55,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/commands/propose-event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Event */
+        post: operations["propose_event_commands_propose_event_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/commands/build-slides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Build Slides */
+        post: operations["build_slides_commands_build_slides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/actions": {
         parameters: {
             query?: never;
@@ -263,7 +297,8 @@ export interface components {
              * @default 1
              */
             version: number;
-            payload: components["schemas"]["EmailPayload"];
+            /** Payload */
+            payload: components["schemas"]["EmailPayload"] | components["schemas"]["EventPayload"] | components["schemas"]["ShareDeckPayload"];
             /**
              * Content Hash
              * @default
@@ -301,11 +336,26 @@ export interface components {
          * ActionType
          * @enum {string}
          */
-        ActionType: "email" | "calendar_event";
+        ActionType: "email" | "calendar_event" | "share_deck";
         /** ApproveBody */
         ApproveBody: {
             /** Version */
             version: number;
+        };
+        /** BuildSlidesBody */
+        BuildSlidesBody: {
+            outline: components["schemas"]["DeckOutline"];
+            /**
+             * Share With
+             * @default []
+             */
+            share_with: string[];
+        };
+        /** BuiltDeck */
+        BuiltDeck: {
+            deck: components["schemas"]["DeckRef"];
+            /** Share Action Id */
+            share_action_id?: string | null;
         };
         /** CommandBody */
         CommandBody: {
@@ -327,6 +377,28 @@ export interface components {
             /** Tools Used */
             tools_used: string[];
         };
+        /**
+         * DeckOutline
+         * @description What the model writes. Code builds the deck from the trainer's template (rule 4).
+         */
+        DeckOutline: {
+            /** Title */
+            title: string;
+            /**
+             * Subtitle
+             * @default
+             */
+            subtitle: string;
+            /** Slides */
+            slides: components["schemas"]["SlideOutline"][];
+        };
+        /** DeckRef */
+        DeckRef: {
+            /** Deck Id */
+            deck_id: string;
+            /** Url */
+            url: string;
+        };
         /** EditBody */
         EditBody: {
             /** Subject */
@@ -338,6 +410,12 @@ export interface components {
         };
         /** EmailPayload */
         EmailPayload: {
+            /**
+             * Kind
+             * @default email
+             * @constant
+             */
+            kind: "email";
             /** To */
             to: string[];
             /** Subject */
@@ -352,6 +430,51 @@ export interface components {
             };
             /** Thread Id */
             thread_id?: string | null;
+        };
+        /**
+         * EventPayload
+         * @description A calendar invite. Created in Google Calendar only when approved.
+         */
+        EventPayload: {
+            /**
+             * Kind
+             * @default event
+             * @constant
+             */
+            kind: "event";
+            /** To */
+            to: string[];
+            /** Subject */
+            subject: string;
+            /** Html */
+            html: string;
+            /**
+             * Template Id
+             * @default calendar_invite
+             */
+            template_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Add Meet
+             * @default true
+             */
+            add_meet: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -372,6 +495,35 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ProposeEventBody */
+        ProposeEventBody: {
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Attendees */
+            attendees: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Add Meet
+             * @default true
+             */
+            add_meet: boolean;
+            /** Timezone */
+            timezone?: string | null;
+        };
         /** ProviderRefs */
         ProviderRefs: {
             /** Draft Id */
@@ -382,6 +534,10 @@ export interface components {
             thread_id?: string | null;
             /** Event Id */
             event_id?: string | null;
+            /** Event Link */
+            event_link?: string | null;
+            /** Meet Link */
+            meet_link?: string | null;
         };
         /**
          * Session
@@ -470,6 +626,45 @@ export interface components {
             student_notes?: {
                 [key: string]: string;
             } | null;
+        };
+        /**
+         * ShareDeckPayload
+         * @description Give students view access to a deck that already exists, privately, in my Drive.
+         */
+        ShareDeckPayload: {
+            /**
+             * Kind
+             * @default share_deck
+             * @constant
+             */
+            kind: "share_deck";
+            /** To */
+            to: string[];
+            /** Subject */
+            subject: string;
+            /** Html */
+            html: string;
+            /**
+             * Template Id
+             * @default share_deck
+             */
+            template_id: string;
+            /** Deck Id */
+            deck_id: string;
+            /** Deck Url */
+            deck_url: string;
+        };
+        /** SlideOutline */
+        SlideOutline: {
+            /** Title */
+            title: string;
+            /** Bullets */
+            bullets?: string[];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
         };
         /** Student */
         Student: {
@@ -613,6 +808,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    propose_event_commands_propose_event_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeEventBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_slides_commands_build_slides_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildSlidesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuiltDeck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

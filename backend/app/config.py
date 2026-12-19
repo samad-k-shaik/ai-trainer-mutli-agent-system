@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     owner_id: str = "samad"
+    timezone: str = "Asia/Kolkata"  # calendar invites and session times
     app_base_url: str = "http://localhost:8000"
     session_secret: str = "change-me"
 

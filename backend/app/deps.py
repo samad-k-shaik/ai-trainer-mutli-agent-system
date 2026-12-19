@@ -20,6 +20,7 @@ from app.core.ports import (
 )
 from app.core.research import ResearchService
 from app.core.sessions import SessionService
+from app.core.slides import SlidesService
 from app.core.students import StudentService
 from app.core.templates import TemplateService
 from app.core.videos import VideoService
@@ -29,7 +30,7 @@ from app.infra.memory import (
     InMemorySessionRepo,
     InMemoryStudentRepo,
 )
-from app.providers.fakes import FakeMailProvider
+from app.providers.fakes import FakeCalendarProvider, FakeMailProvider, FakeSlidesProvider
 from app.providers.google_auth import GoogleAuth, InMemoryTokenStore, TokenStore
 
 
@@ -41,6 +42,7 @@ class Container:
     sessions: SessionService
     research: ResearchService
     videos: VideoService
+    slides: SlidesService
     templates: TemplateService
     auth: GoogleAuth
     bus: InMemoryEventBus
@@ -99,12 +101,16 @@ def build_container(settings: Settings | None = None, *, links: LinkChecker | No
     else:
         raise ValueError(f"unknown REPO_BACKEND: {s.repo_backend!r} (memory | firestore)")
     auth = GoogleAuth(s, token_store)
-    if s.mail_backend == "gmail":
+    if s.mail_backend == "gmail":  # real Google: Gmail, Calendar and Slides on one connection
+        from app.providers.gcal import GoogleCalendarProvider
         from app.providers.gmail import GmailProvider
+        from app.providers.gslides import GoogleSlidesProvider
 
-        mail = GmailProvider(auth)
+        mail, calendar, slides_provider = (GmailProvider(auth), GoogleCalendarProvider(auth),
+                                           GoogleSlidesProvider(auth))
     else:
-        mail = FakeMailProvider()
+        mail, calendar, slides_provider = (FakeMailProvider(), FakeCalendarProvider(),
+                                           FakeSlidesProvider())
     bus = InMemoryEventBus()
     templates = TemplateService(s.templates_dir)
     students = StudentService(student_repo)
@@ -119,8 +125,11 @@ def build_container(settings: Settings | None = None, *, links: LinkChecker | No
 
         video_searcher = YouTubeVideoSearcher(s.youtube_api_key)
     videos = VideoService(video_searcher)
-    actions = ActionService(action_repo, mail, templates, students, bus, links=links)
-    return Container(s, actions, students, sessions, research, videos, templates, auth, bus)
+    actions = ActionService(action_repo, mail, templates, students, bus, links=links,
+                            calendar=calendar, slides=slides_provider)
+    slides = SlidesService(slides_provider, actions)
+    return Container(s, actions, students, sessions, research, videos, slides, templates, auth,
+                     bus)
 
 
 class GeminiSearcherLike(Protocol):
