@@ -24,7 +24,7 @@ An agent that runs Samad's trainings: prepares sessions (research, slides from h
 - `backend/app/core/` domain: models, ports, ActionService, templates, students
 - `backend/app/agent/` ADK agent + tools (thin wrappers over core)
 - `backend/app/providers/` Gmail, Calendar, Google OAuth, fakes for tests
-- `backend/app/infra/` repositories (in-memory now, Firestore next)
+- `backend/app/infra/` repositories (in-memory, and Firestore on the local emulator; real Firestore after KMS)
 - `backend/app/api/` FastAPI routers
 - `backend/templates/` email templates (`*.md.j2` with front matter)
 - `backend/tests/` unit tests use fakes, never real Google APIs
@@ -34,7 +34,9 @@ An agent that runs Samad's trainings: prepares sessions (research, slides from h
 ```bash
 cd backend
 uv sync                      # install
-uv run pytest                # tests (no network needed)
+uv run pytest                # tests (no network needed; Firestore tests skip without the emulator)
+./scripts/firestore_emulator.sh   # Firestore emulator on :8085 (REPO_BACKEND=firestore)
+FIRESTORE_EMULATOR_HOST=localhost:8085 uv run pytest tests/test_firestore.py
 uv run uvicorn app.main:app --reload --port 8000
 PYTHONPATH=. uv run adk web app   # try the agent locally (needs Vertex env vars)
 
