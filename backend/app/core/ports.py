@@ -6,7 +6,15 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel
 
-from app.core.models import Action, ActionEvent, ActionStatus, Session, Student
+from app.core.models import (
+    Action,
+    ActionEvent,
+    ActionStatus,
+    DeckOutline,
+    EventPayload,
+    Session,
+    Student,
+)
 
 
 class DraftRef(BaseModel):
@@ -30,6 +38,34 @@ class MailProvider(Protocol):
     def send_draft(self, owner_id: str, draft_id: str) -> SentRef: ...
 
     def delete_draft(self, owner_id: str, draft_id: str) -> None: ...
+
+
+class EventRef(BaseModel):
+    event_id: str
+    html_link: str = ""
+    meet_link: str = ""
+
+
+class CalendarProvider(Protocol):
+    def create_event(self, owner_id: str, event_id: str, payload: EventPayload) -> EventRef:
+        """Create the event with id `event_id` and invite attendees. If an event with that id
+        already exists (a retry after a lost response), return it instead of a duplicate."""
+        ...
+
+
+class DeckRef(BaseModel):
+    deck_id: str
+    url: str
+
+
+class SlidesProvider(Protocol):
+    def build_deck(self, owner_id: str, outline: DeckOutline) -> DeckRef:
+        """Copy the trainer's template (creating it the first time) and fill it. Private."""
+        ...
+
+    def share(self, owner_id: str, deck_id: str, emails: list[str]) -> None:
+        """Give view access, with Google's notification email."""
+        ...
 
 
 class ActionRepo(Protocol):

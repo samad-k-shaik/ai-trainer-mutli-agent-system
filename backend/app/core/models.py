@@ -6,9 +6,9 @@ import hashlib
 import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Discriminator, Field, Tag
 
 
 def utcnow() -> datetime:
@@ -22,6 +22,7 @@ def new_id(prefix: str) -> str:
 class ActionType(StrEnum):
     EMAIL = "email"
     CALENDAR_EVENT = "calendar_event"
+    SHARE_DECK = "share_deck"
 
 
 class ActionStatus(StrEnum):
@@ -69,6 +70,7 @@ class Resource(BaseModel):
 
 
 class EmailPayload(BaseModel):
+    kind: Literal["email"] = "email"
     to: list[str]
     subject: str
     html: str
@@ -81,11 +83,79 @@ class EmailPayload(BaseModel):
         return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
+class EventPayload(BaseModel):
+    """A calendar invite. Created in Google Calendar only when approved."""
+
+    kind: Literal["event"] = "event"
+    to: list[str]  # attendees
+    subject: str  # event title
+    html: str  # preview for the approval card, rendered in code
+    template_id: str = "calendar_invite"
+    starts_at: datetime
+    ends_at: datetime
+    timezone: str
+    description: str = ""
+    add_meet: bool = True
+
+    def content_hash(self) -> str:
+        raw = "|".join([",".join(sorted(self.to)), self.subject, self.starts_at.isoformat(),
+                        self.ends_at.isoformat(), self.timezone, self.description,
+                        str(self.add_meet)])
+        return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+class ShareDeckPayload(BaseModel):
+    """Give students view access to a deck that already exists, privately, in my Drive."""
+
+    kind: Literal["share_deck"] = "share_deck"
+    to: list[str]
+    subject: str
+    html: str
+    template_id: str = "share_deck"
+    deck_id: str
+    deck_url: str
+
+    def content_hash(self) -> str:
+        raw = "|".join([",".join(sorted(self.to)), self.deck_id])
+        return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def _payload_kind(value: Any) -> str:
+    # Older actions were stored before `kind` existed: they are all emails.
+    if isinstance(value, dict):
+        return value.get("kind", "email")
+    return getattr(value, "kind", "email")
+
+
+Payload = Annotated[
+    Annotated[EmailPayload, Tag("email")]
+    | Annotated[EventPayload, Tag("event")]
+    | Annotated[ShareDeckPayload, Tag("share_deck")],
+    Discriminator(_payload_kind),
+]
+
+
+class SlideOutline(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    bullets: list[str] = Field(default_factory=list, max_length=8)
+    notes: str = Field(default="", max_length=3000)  # speaker notes
+
+
+class DeckOutline(BaseModel):
+    """What the model writes. Code builds the deck from the trainer's template (rule 4)."""
+
+    title: str = Field(min_length=1, max_length=120)
+    subtitle: str = Field(default="", max_length=200)
+    slides: list[SlideOutline] = Field(min_length=1, max_length=30)
+
+
 class ProviderRefs(BaseModel):
     draft_id: str | None = None
     message_id: str | None = None
     thread_id: str | None = None
     event_id: str | None = None
+    event_link: str | None = None
+    meet_link: str | None = None
 
 
 class Action(BaseModel):
@@ -94,7 +164,7 @@ class Action(BaseModel):
     type: ActionType
     status: ActionStatus = ActionStatus.PENDING_APPROVAL
     version: int = 1
-    payload: EmailPayload
+    payload: Payload
     content_hash: str = ""
     provider_refs: ProviderRefs = Field(default_factory=ProviderRefs)
     command_id: str | None = None

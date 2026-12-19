@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.core.actions import AlreadyHandled, NotFound, StaleApproval
+from app.core.actions import AlreadyHandled, NotEditable, NotFound, StaleApproval
 from app.core.models import Action, ActionStatus
 from app.deps import Container, get_container
 
@@ -23,7 +23,7 @@ class EditBody(BaseModel):
 def _errors(exc: Exception) -> HTTPException:
     if isinstance(exc, NotFound):
         return HTTPException(404, "action not found")
-    if isinstance(exc, (AlreadyHandled, StaleApproval)):
+    if isinstance(exc, (AlreadyHandled, StaleApproval, NotEditable)):
         return HTTPException(409, f"{type(exc).__name__}: {exc}")
     raise exc
 
@@ -45,7 +45,7 @@ def get_action(action_id: str, c: Container = Depends(get_container)):
 def edit_action(action_id: str, body: EditBody, c: Container = Depends(get_container)):
     try:
         return c.actions.edit(action_id, **body.model_dump(), actor=c.settings.owner_id)
-    except (NotFound, AlreadyHandled, StaleApproval) as exc:
+    except (NotFound, AlreadyHandled, StaleApproval, NotEditable) as exc:
         raise _errors(exc) from exc
 
 

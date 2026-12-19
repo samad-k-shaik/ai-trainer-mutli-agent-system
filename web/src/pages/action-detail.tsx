@@ -41,7 +41,15 @@ export function ActionDetailPage() {
   )
 }
 
+const KIND = {
+  email: { label: 'Email', approve: 'Approve and send', done: 'Sent to' },
+  event: { label: 'Calendar invite', approve: 'Approve and send invite', done: 'Invite sent to' },
+  share_deck: { label: 'Share slides', approve: 'Approve and share', done: 'Shared with' },
+} as const
+
 function Review({ action: a, onEdit }: { action: Action; onEdit: () => void }) {
+  const kind = KIND[a.payload.kind ?? 'email']
+  const deckUrl = 'deck_url' in a.payload ? a.payload.deck_url : undefined
   const approve = useApproveAction(a.id)
   const reject = useRejectAction(a.id)
   const pending = a.status === 'pending_approval'
@@ -51,7 +59,7 @@ function Review({ action: a, onEdit }: { action: Action; onEdit: () => void }) {
     approve.mutate(a.version, {
       onSuccess: (done) =>
         done.status === 'sent'
-          ? toast.success(`Sent to ${done.payload.to.join(', ')}`)
+          ? toast.success(`${kind.done} ${done.payload.to.join(', ')}`)
           : toast.error(`Approved, but sending ${done.status}: ${done.error ?? 'unknown error'}`),
       onError: (e) => toast.error(e.message),
     })
@@ -78,14 +86,16 @@ function Review({ action: a, onEdit }: { action: Action; onEdit: () => void }) {
         </div>
         {pending && (
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onEdit} disabled={busy}>
-              <Pencil /> Edit
-            </Button>
+            {(a.payload.kind ?? 'email') === 'email' && (
+              <Button variant="outline" onClick={onEdit} disabled={busy}>
+                <Pencil /> Edit
+              </Button>
+            )}
             <Button variant="destructive" onClick={onReject} disabled={busy}>
               <X /> Reject
             </Button>
             <Button onClick={onApprove} disabled={busy}>
-              <Send /> {approve.isPending ? 'Sending…' : 'Approve and send'}
+              <Send /> {approve.isPending ? 'Working…' : kind.approve}
             </Button>
           </div>
         )}
@@ -109,7 +119,23 @@ function Review({ action: a, onEdit }: { action: Action; onEdit: () => void }) {
           <CardContent>
             <dl className="space-y-3 text-sm">
               <Field label="To">{a.payload.to.join(', ')}</Field>
-              <Field label="Template">{a.payload.template_id}</Field>
+              <Field label="Type">{kind.label}</Field>
+              {kind.label === 'Email' && <Field label="Template">{a.payload.template_id}</Field>}
+              {deckUrl && (
+                <Field label="Slides">
+                  <ExternalLink href={deckUrl}>Open deck</ExternalLink>
+                </Field>
+              )}
+              {a.provider_refs.meet_link && (
+                <Field label="Meet">
+                  <ExternalLink href={a.provider_refs.meet_link}>Join link</ExternalLink>
+                </Field>
+              )}
+              {a.provider_refs.event_link && (
+                <Field label="Calendar">
+                  <ExternalLink href={a.provider_refs.event_link}>Open event</ExternalLink>
+                </Field>
+              )}
               <Field label="Version">
                 {pending ? `Approving sends exactly v${a.version}` : `v${a.version}`}
               </Field>
@@ -124,6 +150,16 @@ function Review({ action: a, onEdit }: { action: Action; onEdit: () => void }) {
         </Card>
       </div>
     </div>
+  )
+}
+
+function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  // Only http(s) links from our own API; anything else is shown as text.
+  if (!/^https:\/\//.test(href)) return <span>{href}</span>
+  return (
+    <a href={href} target="_blank" rel="noreferrer noopener" className="underline">
+      {children}
+    </a>
   )
 }
 
